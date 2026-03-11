@@ -30,6 +30,13 @@ export class MoneyForwardClient {
   private _tokenExpiresAt: Date | null = null;
   private _tokenPromise: Promise<string> | null = null;
 
+  /** Clear cached token so next call will re-exchange. Use when server returns 401 INACTIVE_TOKEN. */
+  clearAccessToken(): void {
+    this._accessToken = null;
+    this._tokenExpiresAt = null;
+    this._tokenPromise = null;
+  }
+
   constructor(cfg: MoneyForwardClientConfig) {
     this.apiKey = cfg.apiKey;
     this.baseUrl = cfg.baseUrl.replace(/\/$/, '');
@@ -120,8 +127,9 @@ export class MoneyForwardClient {
   /**
    * Call a Money Forward API using the given base URL and path.
    * Automatically adds Bearer token and sends JSON where applicable.
+   * On 401 (e.g. INACTIVE_TOKEN), clears cached token and retries once.
    */
-  async callApi<T = unknown>(options: CallApiOptions): Promise<AxiosResponse<T>> {
+  async callApi<T = unknown>(options: CallApiOptions, retrying = false): Promise<AxiosResponse<T>> {
     const token = await this.getAccessToken();
     const path = options.path.startsWith('/') ? options.path : `/${options.path}`;
     const url = `${options.baseUrl}${path}`;
@@ -143,6 +151,10 @@ export class MoneyForwardClient {
     const response = await axios.request<T>(axiosConfig);
 
     if (response.status >= 400) {
+      if (response.status === 401 && !retrying) {
+        this.clearAccessToken();
+        return this.callApi<T>(options, true);
+      }
       const errBody = typeof response.data === 'object' && response.data !== null
         ? JSON.stringify(response.data)
         : response.data;

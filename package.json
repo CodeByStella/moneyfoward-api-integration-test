@@ -8,6 +8,7 @@
     "start": "node dist/index.js",
     "dev": "nodemon --watch src --exec ts-node src/index.ts",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "test:auth-exchange": "ts-node src/run-auth-exchange.ts",
     "test:tenant": "ts-node src/run-tenant.ts",
     "test:invoice": "ts-node src/run-invoice.ts",
     "test:expense": "ts-node src/run-expense.ts"

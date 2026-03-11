@@ -19,6 +19,9 @@ function getConfig(): Config {
     );
   }
 
+  // Debug: confirm API key is loaded from env (remove in production)
+  console.log('[config] MF_API_KEY loaded from env:', apiKey.trim() ? `${apiKey.trim().slice(0, 8)}...${apiKey.trim().slice(-4)} (length: ${apiKey.trim().length})` : '(empty)');
+
   return {
     apiKey: apiKey.trim(),
     baseUrl: (process.env.MF_BASE_URL ?? DEFAULT_BASE_URL).replace(/\/$/, ''),
